@@ -45,5 +45,5 @@
 
 #if defined(KIT_INCLUDES_TKTABLE)
     Tcl_AppInitProc Tktable_Init;
-    Tcl_StaticPackage(interp, "Tktable", Tktable_Init, Tktable_Init);
+    Tcl_StaticPackage(0, "Tktable", Tktable_Init, Tktable_Init);
 #endif
