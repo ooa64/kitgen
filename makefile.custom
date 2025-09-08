@@ -128,4 +128,19 @@ CFLAGS  += -DKIT_INCLUDES_TCLPARSER
 
 endif
 
+ifneq (,$(findstring tk,$(CUSTOM)))
+ifneq (,$(findstring tktable,$(CUSTOM)))
+
+tktable: build/tktable
+build/tktable: build/tcl build/tk
+	mkdir -p $@ && cd $@ && CFLAGS="$(CFLAGS)" && export CFLAGS && \
+	  sh $(EXTDIR)/tktable/configure $(STATIC) $(TCLDIR) --with-tk=../lib $(TKTABLE_OPTS) && \
+	  $(MAKE) all install
+
+LDFLAGS += build/lib/tktable*/*tktable*.a
+CFLAGS  += -DKIT_INCLUDES_TKTABLE
+
+endif
+endif
+
 custom: $(CUSTOM)

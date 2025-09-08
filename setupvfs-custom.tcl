@@ -36,7 +36,7 @@ if {"tcltdjson" in $::env(CUSTOM)} {
 if {"tclcsv" in $::env(CUSTOM)} {
   vfscopy lib/tclcsv2.4.3/csv.tcl
   vfscreate lib/tclcsv2.4.3/pkgIndex.tcl \
-     "package ifneeded tclcsv 2.4.3 \"load {} Tclcsv; ; \[list source \[file join \$dir csv.tcl]]\""
+     "package ifneeded tclcsv 2.4.3 \"load {} Tclcsv; \[list source \[file join \$dir csv.tcl]]\""
 }
 
 if {"tcldbf" in $::env(CUSTOM)} {
@@ -52,4 +52,10 @@ if {"xlsreader" in $::env(CUSTOM)} {
 if {"parser" in $::env(CUSTOM)} {
   vfscreate lib/tclparser1.9/pkgIndex.tcl \
      "package ifneeded parser 1.9 \"load {} Parser\""
+}
+
+if {"tktable" in $::env(CUSTOM)} {
+  vfscopy lib/Tktable2.12/tkTable.tcl 
+  vfscreate lib/Tktable2.12/pkgIndex.tcl \
+     "package ifneeded Tktable 2.12 \"load {} Tktable; \[list source \[file join \$dir tkTable.tcl]]\""
 }

@@ -242,7 +242,7 @@ tclkit-cli.exe: kit-cli.exe tidy
 tclkit-gui.exe: kit-gui.exe tidy
 	@$(COPY) kit-gui.exe $@
 	-@$(UPXCOMP)
-	kit-cli.exe -init- ../../setupvfs.tcl $(KITOPTS) $@ gui
+	kit-gui.exe -init- ../../setupvfs.tcl $(KITOPTS) $@ gui
 
 kit-cli.exe: setup tcl $(PARTS) files $(CLIOBJS)
 	@$(CC) $(CFLAGS) -I$(BUILD)/include -DKIT_LITE -DSTATIC_BUILD \
