@@ -21,7 +21,7 @@ CFLAGS=$(CFLAGS) -DKIT_INCLUDES_TBCLOAD=1
 
 tdom: $(BUILD)\lib\tdom0.9.5\tdom095$X.lib
 $(BUILD)\lib\tdom0.9.5\tdom095$X.lib:
-	-md $(BUILD)\tls
+	-md $(BUILD)\tdom
 	pushd ..\..\8.x\tdom\win & $(MAKE) -f Makefile.vc \
 	  INSTALLDIR=$(BUILD) OPTS=$(OPTS) TMP_DIR=$(BUILD)\tdom \
 	  OUT_DIR=$(BUILD)\tdom default-target install
