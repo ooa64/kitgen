@@ -1,6 +1,6 @@
 #!/bin/sh
 # the next line restarts using tclsh \
-exec wish8.6 "$0" "$@"
+exec wish -encoding utf-8 "$0" "$@"
 
 package require Tcl 8.6-
 package require Tk
@@ -143,7 +143,7 @@ proc appAbout {} {
             lappend packages [list $p $v]
         }
     }
-    tk_messageBox -type "ok" -title "About" -message "CSV View 1.0" \
+    tk_messageBox -type "ok" -title "About" -message "CSV View 1.0.1" \
             -detail [string cat \n [join $packages \n] \n]
 }
 
@@ -246,6 +246,8 @@ proc windowCreate {toplevel} {
     set y $state(font:height)
     set w $state(window)
 
+    set Ctrl [expr {$::tcl_platform(os) eq "Darwin" ? "Command" : "Ctrl"}]
+    set Enter [expr {$::tcl_platform(os) eq "Darwin" ? "Return" : "Enter"}]
     menu $w.menu
     menu $w.menu.file
     menu $w.menu.view
@@ -253,15 +255,20 @@ proc windowCreate {toplevel} {
     $w.menu add cascade -menu $w.menu.file -label "File"
     $w.menu add cascade -menu $w.menu.view -label "View"
     $w.menu add cascade -menu $w.menu.help -label "Help"
-    $w.menu.file add command -command {fileOpen} -label "Open" -accelerator "Ctrl-O"
+    $w.menu.file add command -command {fileOpen} -label "Open" -accelerator "$Ctrl-O"
     $w.menu.file add separator
-    $w.menu.file add command -command {windowClose} -label "Quit" -accelerator "Ctrl-Q" 
-    $w.menu.view add command -command {infoCreate} -label "Info" -accelerator "Ctrl-I"
-    $w.menu.view add command -command {recordCreate} -label "Record" -accelerator "Enter"
+    $w.menu.file add command -command {windowClose} -label "Quit" -accelerator "$Ctrl-Q" 
+    $w.menu.view add command -command {infoCreate} -label "Info" -accelerator "$Ctrl-I"
+    $w.menu.view add command -command {recordCreate} -label "Record" -accelerator "$Enter"
     $w.menu.view add separator
-    $w.menu.view add command -command {findCreate} -label "Find" -accelerator "Ctrl-F"
+    $w.menu.view add command -command {findCreate} -label "Find" -accelerator "$Ctrl-F"
+    if {$::tcl_platform(os) eq "Darwin"} {
+        $w.menu.view add command -command {findNext 1} -label "Find Next" -accelerator "$Ctrl-G"
+        $w.menu.view add command -command {findNext 0} -label "Find Prev" -accelerator "$Ctrl-Shift-G"
+    } else {
     $w.menu.view add command -command {findNext 0} -label "Find Prev" -accelerator "Shift-F3"
     $w.menu.view add command -command {findNext 1} -label "Find Next" -accelerator "F3"
+    }
     $w.menu.help add command -command {appAbout} -label "About"
     $toplevel configure -menu $w.menu -takefocus 0 -bg [ttk::style lookup . -background]
 
@@ -291,6 +298,18 @@ proc windowClose {} {
 }
 
 proc windowToplevelBindings {toplevel} {
+    if {$::tcl_platform(os) eq "Darwin"} {
+        # NOTE: use keycode bindings to ignore keyboard mode on windows
+        ##nagelfar ignore +2 String argument to switch is constant
+        bind $toplevel <Command-Key> \
+               {+switch %k\
+                    520093807 fileOpen\
+                    570425449 infoCreate\
+                    50331750  findCreate\
+                    83886183  {findNext 1}\
+                    88080487  {findNext 0}\
+                    88080455  {findNext 0}}
+    } else {
     if {[tk windowingsystem] eq "win32"} {
         # NOTE: use keycode bindings to ignore keyboard mode on windows
         ##nagelfar ignore +2 String argument to switch is constant
@@ -304,6 +323,7 @@ proc windowToplevelBindings {toplevel} {
     }
     bind $toplevel <F3> {findNext 1}
     bind $toplevel <Shift-F3> {findNext 0}
+}
 }
 
 proc sheetCreate {width height} {
@@ -351,15 +371,119 @@ proc sheetBindings {} {
     bind $w.tree <Double-1> {+recordCreate}
     bind $w.tree <<TreeviewSelect>> {+recordLoad focus}
 
+    if {$::tcl_platform(os) eq "Darwin"} {
+        bind $w.tree <Command-Left> {sheetSelect $::state(item:first); break}
+        bind $w.tree <Command-Right> {sheetSelect $::state(item:last); break}
+    } else {
     bind $w.tree <Control-Home> {sheetSelect $::state(item:first); break}
     bind $w.tree <Control-End> {sheetSelect $::state(item:last); break}
-
+    }
     bind $w.tree <Prior> {after idle {sheetSelect [%W identify item {*}$::state(item:base)]}}
     bind $w.tree <Next> {after idle {sheetSelect [%W identify item {*}$::state(item:base)]}}
 
     bind $w.tree <Down> {+fileLoadContinue focus}
     bind $w.tree <Next> {+fileLoadContinue focus}
     bind $w.vbar <ButtonRelease-1> {+fileLoadContinue bar %x %y}
+}
+
+proc sheetColumnStatistics {column} {
+    global state
+    set w $state(window)
+
+    set ilist [$w.tree selection]
+    if {[llength $ilist] <= 1} {
+        if {$state(file:loading) ne ""} {
+            tk_messageBox -type ok -title "Column Statistics" \
+                    -message "Data is loading.\nPlease try again later."
+            return
+        } else {
+            while {[fileLoadContinue "anyway"]} {
+                tkwait variable state(file:loading)
+            }
+        }
+    }
+    set start [clock seconds]
+    set maxwidth 0
+    set numerics [expr {int(0)}]
+    set count [expr {int(0)}]
+    set max ""
+    set min ""
+    bigsumInit sum frac
+    if {[llength $ilist] <= 1} {
+        set i $state(item:first)
+        while {$i ne {}} {
+            set s [$w.tree set $i $column]
+            if {[string is double -strict $s]} {
+                bigsumAdd sum frac $s
+                set max [expr {$max eq "" ? $s : max($s,$max)}]
+                set min [expr {$min eq "" ? $s : min($s,$min)}]
+                incr numerics
+            }
+            set i [$w.tree next $i]
+            set maxwidth [expr {max($maxwidth,[string length $s])}]
+            incr count
+        }
+    } else {
+        foreach i $ilist {
+            set s [$w.tree set $i $column]
+            if {[string is double -strict $s]} {
+                bigsumAdd sum frac $s
+                set max [expr {$max eq "" ? $s : max($s,$max)}]
+                set min [expr {$min eq "" ? $s : min($s,$min)}]
+                incr numerics
+            }
+            set maxwidth [expr {max($maxwidth,[string length $s])}]
+            incr count
+        }
+    }
+    set avg [expr {$numerics != 0 ? [bigsumResult [expr {$sum/$numerics}] $frac] : ""}]
+    set sum [bigsumResult $sum $frac]
+
+    if {$::option(-debug)} {
+        puts stderr "entier sum $sum [expr {[clock seconds]-$start}]s"; update idletasks
+        set start2 [clock seconds]
+        set numerics2 0
+        set count2 0
+        set sum2 0.0
+        if {[llength $ilist] <= 1} {
+            set i $state(item:first)
+            while {$i ne {}} {
+                incr count2
+                if {![catch {set sum2 [expr {$sum2 + [$w.tree set $i $column]}]}]} {
+                    incr numerics2
+                }
+                set i [$w.tree next $i]
+            }
+        } else {
+            foreach i $ilist {
+                incr count2
+                if {![catch {set sum2 [expr {$sum2 + [$w.tree set $i $column]}]}]} {
+                    incr numerics2
+                }
+            }
+        }
+        puts stderr "floating sum $sum2/[format %G $sum2] [expr {[clock seconds]-$start}]s"; update idletasks
+    }
+
+    set message "Column name: [$w.tree heading $column -text]\n"
+    if {[llength $ilist] <= 1} {
+        append message "Loaded rows: $count\n"
+        append message "Loaded numerics: $numerics\n"
+        append message "Loaded sum: $sum\n"
+        append message "Loaded avg: $avg\n"
+        append message "Loaded min: $min\n"
+        append message "Loaded max: $max\n"
+        append message "Loaded max width: $maxwidth\n"
+    } else {
+        append message "Selected rows: $count\n"
+        append message "Selected numerics: $numerics\n"
+        append message "Selected sum: $sum\n"
+        append message "Selected avg: $avg\n"
+        append message "Selected min: $min\n"
+        append message "Selected max: $max\n"
+        append message "Selected max width: $maxwidth\n"
+    }
+    tk_messageBox -type "ok" -icon "info" -title "Column #$column statistics" -message $message
 }
 
 proc sheetSelect {item} {
@@ -450,6 +574,7 @@ proc recordLoad {position} {
     set item [$w.tree focus]
     if {$item eq ""} {
         destroy $w.record
+        return
     }
     switch -- $position {
         "first" {set item $state(item:first)}
@@ -535,7 +660,7 @@ proc findNext {forward {item ""}} {
         return
     }
     if {![winfo exists $w.find]} {
-        return
+        findCreate
     }
     if {$state(find:string) eq ""} {
         return
@@ -655,11 +780,32 @@ proc infoCreate {} {
         incr i
     }
 
+    # special case: dbf fields
+    if {[info exists state(file:dbf:fields)]} {
+        set columns [dict create \
+                field [expr {10*$x}] \
+                type  [expr {4*$x}] \
+                size  [expr {4*$x}] \
+                prec  [expr {4*$x}]] 
+        ttk::treeview $w.info.t -show {headings} -columns [dict keys $columns] \
+                -yscrollcommand "$w.info.v set"
+        ttk::scrollbar $w.info.v -orient vertical -command "$w.info.t yview"
+        grid $w.info.t - $w.info.v -sticky "news"
+
+        foreach n [dict keys $columns] {
+            $w.info.t heading $n -text $n
+            $w.info.t column $n -width [dict get $columns $n] -anchor "e"
+        }
+        foreach f $state(file:dbf:fields) {
+            $w.info.t insert {} end -values [lreplace $f 1 1]
+        }
+    }
+
     ttk::button $w.info.ok -text "OK" -command {infoOk}
-    grid "x" $w.info.ok -sticky "e" -padx 4 -pady 2
+    grid "x" $w.info.ok -sticky "e" -row [expr {$i+1}] -padx 4 -pady 2
 
     grid columnconfigure $w.info 1 -weight 1
-    grid rowconfigure $w.info 5 -weight 1
+    grid rowconfigure $w.info $i -weight 1
     bind $w.info <Escape> [list destroy $w.info]
 
     appToplevelPlace $w.info "File Info" $w.info.ok
@@ -749,7 +895,6 @@ proc fileOpen {{filetype ""} {filename ""} args} {
     # NOTE: use synthetic column names (1,2,...) to avoid duplicated names
 
     set fields $state(file:fields)
-    set columns [dict create]
 
     set c 0
     $w.tree configure -columns [concat [lmap f $fields {incr c}] [list \#end]]
@@ -762,10 +907,20 @@ proc fileOpen {{filetype ""} {filename ""} args} {
         lassign $f n a -
         $w.tree heading $c -text $n
         $w.tree column $c -stretch 0 -anchor $a
-        dict set columns $c [string length $n]
     }
 
     fileLoad
+
+    # fileLoad can update fields list
+    set fields $state(file:fields)
+    set columns [dict create]
+
+    set c 0
+    foreach f $fields {
+        incr c
+        lassign $f n a -
+        dict set columns $c [string length $n]
+    }
 
     foreach row [$w.tree children {}] {
         foreach c [dict keys $columns] v [$w.tree item $row -values] {
@@ -776,6 +931,7 @@ proc fileOpen {{filetype ""} {filename ""} args} {
     }
     foreach c [dict keys $columns] {
         $w.tree column $c -width [expr {min( [dict get $columns $c], 50 ) * $x + 8}]
+        $w.tree heading $c -command [list sheetColumnStatistics $c]
     }
 
     after idle [list focus $w.tree]
@@ -837,8 +993,8 @@ proc fileLoad {{update ""}} {
         if {[llength $values] > [llength $state(file:fields)]} {
             # NOTE: add missing fields (see: fileOpen)
             set fields $state(file:fields)
-            for {set c [llength $fields]} {$c < [llength $values]} {incr c} {
-                lappend fields [list $c "w"]
+            for {set c [llength $fields]} {$c < [llength $values]} {} {
+                lappend fields [list [incr c] "w"]
             }
             set c 0
             $w.tree configure -columns [concat [lmap f $fields {incr c}] [list \#end]]
@@ -865,11 +1021,11 @@ proc fileLoad {{update ""}} {
     if {$update ne ""} {
         update
     }
-    if {![fileEof $count]} {
-        # NOTE: after idle breaks sync with find process
-        set state(file:loading) [after 1 {fileLoad "update"}]
-    } else {
+    if {[fileEofLimited $count]} {
         set state(file:loading) ""
+    } else {
+        # NOTE: use 'after 1', 'after idle' breaks sync with find process
+        set state(file:loading) [after 1 {fileLoad "update"}]
     }
 }
 
@@ -881,11 +1037,11 @@ proc fileLoadContinue {what args} {
         # NOTE: loading is scheduled
         return true
     }
-    if {![fileEof $state(file:count)]} {
+    if {![fileEofLimited]} {
         # NOTE: limit is not reached
         return true
     }
-    if {[fileEof:$state(file:type) $state(file:count)]} {
+    if {[fileEof]} {
         # NOTE: real EOF reached
         return false
     }
@@ -919,11 +1075,23 @@ proc fileLoadContinue {what args} {
     return true
 }
 
-proc fileEof {row} {
+proc fileEofLimited {{row ""}} {
     global state
 
+    if {$row eq ""} {
+        set row $state(file:count)        
+    }
     expr {[fileEof:$state(file:type) $row] || \
             ($state(file:limit) > 0 && $row >= $state(file:limit))}
+}
+
+proc fileEof {{row ""}} {
+    global state
+
+    if {$row eq ""} {
+        set row $state(file:count)        
+    }
+    expr {[fileEof:$state(file:type) $row]}
 }
 
 proc fileOpen:csv {filename args} {
@@ -1184,6 +1352,62 @@ proc fileEof:xlsx {row} {
     expr {$row >= $state(file:rows)}
 }
 
+##nagelfar syntax bigsumInit l l
+
+proc bigsumInit {resultvar fractionvar} {
+    upvar $resultvar result
+    upvar $fractionvar fraction
+
+    set result [expr {entier(0)}]
+    set fraction 0
+}
+
+##nagelfar syntax bigsumAdd v v x
+
+proc bigsumAdd {resultvar fractionvar number} {
+    upvar $resultvar result
+    upvar $fractionvar fraction
+
+    set s [string index $number 0]
+    if {$s in {"+" "-"}} {
+        set number [string range $number 1 end]
+    } else {
+        set s ""
+    }
+    set l [string length $number]
+    set p [string first "." $number]
+    set f [expr {$p >= 0 ? $l - $p - 1 : 0}]
+    if {$fraction == 0 && $f == 0} {
+        set value [expr {entier($number)}]
+        set result [expr {$result + $value}]
+    } else {
+        if {$f > $fraction} {
+            set result [expr {$result * entier(10**($f - $fraction))}]
+            set fraction $f
+        }
+        set p [expr {$p >= 0 ? $p : $l}]
+        set d [string range $number 0 $p-1][string range $number $p+1 end]
+        set z [expr {$fraction - ([string length $d] - $p)}]
+        set d [string trimleft $d 0]
+        if {[string length $d] > 0} {
+            set d $s$d[string repeat 0 $z]
+            set value [expr {entier($d)}]
+            set result [expr {$result + $value}]
+        } else {
+            set value [expr {entier(0)}]
+        }
+    }
+    return $value
+}
+
+proc bigsumResult {result fraction} {
+    if {$fraction == 0} {
+        return $result
+    } else {
+        return [string range $result 0 end-$fraction].[string range $result end-[expr {$fraction-1}] end]
+    }
+}
+
 # proc fileOpen:xxx {filename args}
 #     set option(-encoding) - current settings
 #     set state(file:handle) - like [open $filename]
@@ -1259,17 +1483,23 @@ proc debuglog {message} {
 try {
     appInit $argc $argv
 } on error {message} {
-    puts stderr $message
-    tk_messageBox -icon "error" -title "Startup error" -message $message
+    if {$::option(-debug)} {
+        catch {puts stderr $errorInfo}
+    } else {
+        catch {puts stderr "Startup error: $message"}
+    }
+    catch {tk_messageBox -icon "error" -title "Startup error" -message $message}
     exit 1
 }
 
 windowCreate .
-
-if {$argc == 0 && $tcl_platform(os) eq "Darwin"} {
+if {$tcl_platform(os) eq "Darwin"} {
     proc ::tk::mac::OpenDocument {args} {
-        fileOpen "" [lindex $args 0] {*}[array get option]
+        fileOpen "" [lindex $args 0] {*}[array get ::option]
     }
-} else {
+}
+if {$option(-filename) ne "" || $tcl_platform(os) ne "Darwin"} {
+    after idle {
     fileOpen $option(-filetype) $option(-filename) {*}[array get option]
+    }
 }
