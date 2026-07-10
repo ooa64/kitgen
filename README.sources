@@ -1,3 +1,11 @@
+8.6/tcl
+http://prdownloads.sourceforge.net/tcl/tcl8.6.18-src.tar.gz
+http://prdownloads.sourceforge.net/tcl/tcl8618-src.zip
+
+8.6/tk
+http://prdownloads.sourceforge.net/tcl/tk8.6.18-src.tar.gz
+http://prdownloads.sourceforge.net/tcl/tk8618-src.zip
+
 8.x/tdom
 http://tdom.org/downloads/tdom-0.9.5-src.tar.gz
 http://tdom.org/downloads/tdom-0.9.5-src.zip
@@ -19,4 +27,4 @@ https://github.com/ooa64/tclxlsreader
 https://fossil.sowaswie.de/ooxml
 
 8.x/tktable
-https://chiselapp.com/user/bohagan/repository/TkTable/uv/tktable-2.12.tar.gz
+https://chiselapp.com/user/bohagan/repository/TkTable/uv/tktable2.12.2.tar.gz

@@ -55,7 +55,7 @@ if {"parser" in $::env(CUSTOM)} {
 }
 
 if {"tktable" in $::env(CUSTOM)} {
-  vfscopy lib/Tktable2.12/tkTable.tcl 
-  vfscreate lib/Tktable2.12/pkgIndex.tcl \
-     "package ifneeded Tktable 2.12 \"load {} Tktable; \[list source \[file join \$dir tkTable.tcl]]\""
+  vfscopy lib/Tktable2.12.2/tkTable.tcl 
+  vfscreate lib/Tktable2.12.2/pkgIndex.tcl \
+     "package ifneeded Tktable 2.12.2 \"load {} Tktable; \[list source \[file join \$dir tkTable.tcl]]\""
 }

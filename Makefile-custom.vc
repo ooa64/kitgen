@@ -167,16 +167,17 @@ CFLAGS=$(CFLAGS) -DKIT_INCLUDES_TCLPARSER=1
 
 !if "$(CUSTOM:tktable=)" != "$(CUSTOM)"
 
-tktable: tk $(BUILD)\lib\Tktable2.12\Tktable212$X.lib
+tktable: tk $(BUILD)\lib\Tktable2.12.2\Tktable2122$X.lib
 
-$(BUILD)\lib\Tktable2.12\Tktable212$X.lib:
+$(BUILD)\lib\Tktable2.12.2\Tktable2122$X.lib:
         -copy $(BUILD)\bin\tclsh86$X.exe $(BUILD)\bin\tclsh.exe
 	-md $(BUILD)\tktable
 	pushd ..\..\8.x\tktable\win & $(MAKE) -f Makefile.vc \
 	  INSTALLDIR=$(BUILD) TCLDIR=$(BUILD)\..\..\tcl TKDIR=$(BUILD)\..\..\tk OPTS=$(OPTS) TMP_DIR=$(BUILD)\tktable \
-	  OUT_DIR=$(BUILD)\tktable default-target install
+	  TCLSH_NATIVE=$(BUILD)\bin\tclsh86tsx.exe NMAKEHLP_NATIVE=$(BUILD)\lib\nmake\x86_64-w64-mingw32-nmakehlp.exe \
+          OUT_DIR=$(BUILD)\tktable default-target install
 
-LIBS = $(LIBS) $(BUILD)\tktable\Tktable212$X.lib $(BUILD)\tk\tkstub$V.lib
+LIBS = $(LIBS) $(BUILD)\tktable\Tktable2122$X.lib $(BUILD)\tk\tkstub$V.lib
 CFLAGS=$(CFLAGS) -DKIT_INCLUDES_TKTABLE=1
 
 !endif
