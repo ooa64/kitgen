@@ -40,8 +40,8 @@ if {"tclcsv" in $::env(CUSTOM)} {
 }
 
 if {"tcldbf" in $::env(CUSTOM)} {
-  vfscreate lib/tcldbf2.1.0/pkgIndex.tcl \
-     "package ifneeded tcldbf 2.1.0 \"load {} Tcldbf\""
+  vfscreate lib/tcldbf2.1.2/pkgIndex.tcl \
+     "package ifneeded tcldbf 2.1.2 \"load {} Tcldbf\""
 }
 
 if {"xlsreader" in $::env(CUSTOM)} {

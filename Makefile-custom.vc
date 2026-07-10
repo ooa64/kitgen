@@ -122,15 +122,15 @@ CFLAGS=$(CFLAGS) -DKIT_INCLUDES_TCLCSV=1
 
 !if "$(CUSTOM:tcldbf=)" != "$(CUSTOM)"
 
-tcldbf: $(BUILD)\lib\tcldbf2.1.0\tcldbf210$X.lib
+tcldbf: $(BUILD)\lib\tcldbf2.1.2\tcldbf212$X.lib
 
-$(BUILD)\lib\tcldbf2.1.0\tcldbf210$X.lib:
+$(BUILD)\lib\tcldbf2.1.2\tcldbf212$X.lib:
 	-md $(BUILD)\tcldbf
 	pushd ..\..\8.x\tcldbf\win & $(MAKE) -f Makefile.vc \
 	  INSTALLDIR=$(BUILD) OPTS=$(OPTS) TMP_DIR=$(BUILD)\tcldbf \
 	  OUT_DIR=$(BUILD)\tcldbf default-target install
 
-LIBS = $(LIBS) $(BUILD)\tcldbf\tcldbf210$X.lib
+LIBS = $(LIBS) $(BUILD)\tcldbf\tcldbf212$X.lib
 CFLAGS=$(CFLAGS) -DKIT_INCLUDES_TCLDBF=1
 
 !endif
