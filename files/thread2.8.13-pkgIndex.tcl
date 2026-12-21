@@ -1,5 +1,5 @@
-package ifneeded Thread 2.8.12 {load {} Thread}
-package ifneeded Ttrace 2.8.12 [list ::apply {{dir} {
+package ifneeded Thread 2.8.13 {load {} Thread}
+package ifneeded Ttrace 2.8.13 [list ::apply {{dir} {
     if {[info exists ::env(TCL_THREAD_LIBRARY)] &&
 	[file readable $::env(TCL_THREAD_LIBRARY)/ttrace.tcl]} {
 	source -encoding utf-8 $::env(TCL_THREAD_LIBRARY)/ttrace.tcl
