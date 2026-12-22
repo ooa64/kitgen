@@ -105,6 +105,9 @@ case $cli-$dyn-$gui in 0-0-0) cli=1 dyn=1 gui=1 ;; esac
       if [ $root != "8.4" ]; then
           echo "GUI_OPTS  += -lXft -lXext -lfontconfig"
       fi
+      if [ $root == "8.6" ]; then
+          echo "GUI_OPTS  += -lfreetype -lXrender"
+      fi
       case $b64 in 1)
         echo "CFLAGS     += -m64" ;;
       esac
